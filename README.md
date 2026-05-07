@@ -1,4 +1,4 @@
-# CRPF GTEMS — Government Tender Eligibility & Management System
+# CRPF GTEMS - Government Tender Eligibility & Management System
 
 An AI-powered evaluation engine that reads every document a bidder submits, checks it against every criterion in a tender, and explains every verdict — so a procurement officer signs off on a report, not a guess.
 
