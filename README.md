@@ -3,6 +3,8 @@
 An AI-powered evaluation engine that reads every document a bidder submits, checks it against every criterion in a tender, and explains every verdict — so a procurement officer signs off on a report, not a guess.
 
 Built for the **AI for Bharat Hackathon** in response to CRPF's open problem statement on government procurement evaluation.
+PPT LINK: [PRESENTATION LINK](https://drive.google.com/file/d/1qZNlm7NDztEQYqrZgNKMotLltSfHoqy-/view?usp=sharing)
+VIDEO LINK: [PROTOTYPE DEMO VIDEO](https://drive.google.com/file/d/1H_gHfBjeiqrpB7GvV3aPaVQ5TeUUmpUh/view?usp=drive_link)
 
 ---
 
