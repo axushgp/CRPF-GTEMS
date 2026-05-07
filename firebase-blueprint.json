@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "Tender": {
+      "title": "Tender Document",
+      "description": "Represents a government tender document and its extracted requirements.",
+      "type": "object",
+      "properties": {
+        "tenderNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "issuingAuthority": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "published", "evaluating", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenderNumber", "title", "status"]
+    },
+    "Criterion": {
+      "title": "Eligibility Criterion",
+      "description": "A specific rule or requirement extracted from the tender.",
+      "type": "object",
+      "properties": {
+        "tenderId": { "type": "string" },
+        "type": { "type": "string", "enum": ["financial", "experience", "technical", "compliance", "legal", "hr", "infrastructure"] },
+        "text": { "type": "string" },
+        "isMandatory": { "type": "boolean" },
+        "threshold": { "type": "string" },
+        "unit": { "type": "string" },
+        "documentRequired": { "type": "string" }
+      },
+      "required": ["tenderId", "type", "text", "isMandatory"]
+    },
+    "Bidder": {
+      "title": "Bidder Submission",
+      "description": "Information about a company responding to a tender.",
+      "type": "object",
+      "properties": {
+        "tenderId": { "type": "string" },
+        "name": { "type": "string" },
+        "gstIn": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "in_review", "eligible", "not_eligible", "review_required"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tenderId", "name", "status"]
+    },
+    "Evaluation": {
+      "title": "Criterion Evaluation",
+      "description": "The result of matching a bidder against a specific criterion.",
+      "type": "object",
+      "properties": {
+        "bidderId": { "type": "string" },
+        "criterionId": { "type": "string" },
+        "verdict": { "type": "string", "enum": ["pass", "fail", "review"] },
+        "reason": { "type": "string" },
+        "foundValue": { "type": "string" },
+        "evidenceText": { "type": "string" },
+        "sourceDocument": { "type": "string" },
+        "confidence": { "type": "number" }
+      },
+      "required": ["bidderId", "criterionId", "verdict"]
+    },
+    "Document": {
+      "title": "Uploaded Document",
+      "description": "A document uploaded by a bidder or for a tender.",
+      "type": "object",
+      "properties": {
+        "parentId": { "type": "string" },
+        "parentType": { "type": "string", "enum": ["tender", "bidder"] },
+        "fileName": { "type": "string" },
+        "fileType": { "type": "string" },
+        "url": { "type": "string" },
+        "processed": { "type": "boolean" }
+      },
+      "required": ["parentId", "parentType", "fileName", "url"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Represents a user of the system (officer or bidder).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["officer", "bidder"] },
+        "name": { "type": "string" }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "User profiles and roles."
+    },
+    "tenders": {
+      "schema": "Tender",
+      "description": "Collection of all tenders."
+    },
+    "tenders/{tenderId}/criteria": {
+      "schema": "Criterion",
+      "description": "Specific criteria for a tender."
+    },
+    "bidders": {
+      "schema": "Bidder",
+      "description": "Collection of all bidder submissions."
+    },
+    "bidders/{bidderId}/evaluations": {
+      "schema": "Evaluation",
+      "description": "Evaluations for a bidder's response."
+    },
+    "documents": {
+      "schema": "Document",
+      "description": "Storage metadata for uploaded files."
+    }
+  }
+}

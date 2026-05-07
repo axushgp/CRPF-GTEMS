@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isOfficer() {
+      return isVerified() && getUserData().role == 'officer';
+    }
+    function isBidder() {
+      return isVerified() && getUserData().role == 'bidder';
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidTender(data) {
+      return data.tenderNumber is string && data.tenderNumber.size() > 0 && data.tenderNumber.size() <= 100 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.status in ['draft', 'published', 'evaluating', 'completed'];
+    }
+
+    function isValidCriterion(data) {
+      return isValidId(data.tenderId) &&
+             data.type in ['financial', 'experience', 'technical', 'compliance', 'legal', 'hr', 'infrastructure'] &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 2000 &&
+             data.isMandatory is bool;
+    }
+
+    function isValidBidder(data) {
+      return isValidId(data.tenderId) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.status in ['pending', 'in_review', 'eligible', 'not_eligible', 'review_required'];
+    }
+
+    function isValidEvaluation(data) {
+      return isValidId(data.bidderId) &&
+             isValidId(data.criterionId) &&
+             data.verdict in ['pass', 'fail', 'review'] &&
+             (data.confidence == null || data.confidence is number);
+    }
+
+    // --- Match Blocks ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn() && request.auth.uid == userId && 
+                       incoming().role == 'bidder' && // Default role for self-signup
+                       incoming().email == request.auth.token.email;
+      allow update: if isSignedIn() && request.auth.uid == userId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name']);
+    }
+
+    match /tenders/{tenderId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isOfficer() && isValidTender(incoming()) && isValidId(tenderId);
+      allow update: if isOfficer() && isValidTender(incoming()) &&
+                       (incoming().status != existing().status || incoming().title != existing().title);
+      allow delete: if isOfficer();
+
+      match /criteria/{criterionId} {
+        allow list, get: if isSignedIn();
+        allow create: if isOfficer() && isValidCriterion(incoming()) && isValidId(criterionId);
+        allow update: if isOfficer() && isValidCriterion(incoming());
+        allow delete: if isOfficer();
+      }
+    }
+
+    match /bidders/{bidderId} {
+      allow list: if isOfficer() || (isBidder() && resource.data.userId == request.auth.uid);
+      allow get: if isOfficer() || (isBidder() && resource.data.userId == request.auth.uid);
+      allow create: if isBidder() && isValidBidder(incoming()) && incoming().userId == request.auth.uid;
+      allow update: if (isOfficer() && incoming().diff(existing()).affectedKeys().hasOnly(['status'])) ||
+                       (isBidder() && resource.data.userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'gstIn']));
+
+      match /evaluations/{evalId} {
+        allow list, get: if isOfficer() || (isBidder() && get(/databases/$(database)/documents/bidders/$(bidderId)).data.userId == request.auth.uid);
+        allow create, update, delete: if isOfficer() && isValidEvaluation(incoming());
+      }
+    }
+
+    match /documents/{docId} {
+      allow list: if isOfficer();
+      allow get: if isSignedIn(); // Simplified, in practice check ownership
+      allow create: if isSignedIn() && isValidId(docId);
+      allow update: if isOfficer() || (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['processed']));
+    }
+  }
+}
